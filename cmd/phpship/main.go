@@ -21,7 +21,11 @@ import (
 	"phpship/internal/backup"
 	"phpship/internal/cli"
 	"phpship/internal/cron"
+	"phpship/internal/engine"
 	"phpship/internal/mysql"
+	"phpship/internal/postgres"
+	"phpship/internal/rabbitmq"
+	"phpship/internal/redis"
 	"phpship/internal/router"
 	"phpship/internal/runtime"
 	"phpship/internal/secret"
@@ -97,6 +101,9 @@ func runServer(args []string) error {
 	internalToken := fs.String("internal-token", os.Getenv("PHPSHIP_INTERNAL_TOKEN"), "shared token for the Caddy ask endpoint")
 	masterKey := fs.String("master-key", os.Getenv("PHPSHIP_MASTER_KEY"), "64-hex-char key for secrets at rest")
 	mysqlRoot := fs.String("mysql-root-password", os.Getenv("PHPSHIP_MYSQL_ROOT_PASSWORD"), "root password for the managed MySQL server")
+	pgRoot := fs.String("postgres-root-password", os.Getenv("PHPSHIP_POSTGRES_ROOT_PASSWORD"), "superuser password for the managed Postgres server")
+	redisRoot := fs.String("redis-root-password", os.Getenv("PHPSHIP_REDIS_ROOT_PASSWORD"), "default-user password for the managed Redis server")
+	rabbitRoot := fs.String("rabbitmq-root-password", os.Getenv("PHPSHIP_RABBITMQ_ROOT_PASSWORD"), "admin password for the managed RabbitMQ server")
 	dataDir := fs.String("data-dir", envOr("PHPSHIP_DATA_DIR", "data"), "state directory")
 	appRuntime := fs.String("app-runtime", os.Getenv("PHPSHIP_APP_RUNTIME"), "OCI runtime for app containers (runsc for gVisor isolation; empty = daemon default)")
 	defaultCPU := fs.String("default-cpu", os.Getenv("PHPSHIP_DEFAULT_CPU"), "default --cpus for app containers (empty = unlimited)")
@@ -133,14 +140,40 @@ func runServer(args []string) error {
 		DefaultCPU:    *defaultCPU,
 		DefaultMemory: *defaultMem,
 	}
-	var mgr *mysql.Manager
+	engines := map[string]engine.Provisioner{}
+	var redisMgr *redis.Manager
 	if *mysqlRoot != "" && box != nil {
-		mgr = &mysql.Manager{Store: st, Box: box, RootPassword: *mysqlRoot}
-		srv.SetProvisioner(mgr)
-		deployer.Network = mysql.NetworkName
-		deployer.Docker = runtime.CLI{Network: mysql.NetworkName, Runtime: *appRuntime}
+		mgr := &mysql.Manager{Store: st, Box: box, RootPassword: *mysqlRoot}
+		srv.AddProvisioner(mysql.Engine, mgr)
+		engines[mysql.Engine] = mgr
 	} else {
 		log.Print("warning: MySQL provisioning disabled (needs master key + mysql root password)")
+	}
+	if *pgRoot != "" && box != nil {
+		mgr := &postgres.Manager{Store: st, Box: box, RootPassword: *pgRoot}
+		srv.AddProvisioner(postgres.Engine, mgr)
+		engines[postgres.Engine] = mgr
+	} else {
+		log.Print("warning: Postgres provisioning disabled (needs master key + postgres root password)")
+	}
+	if *redisRoot != "" && box != nil {
+		mgr := &redis.Manager{Store: st, Box: box, RootPassword: *redisRoot}
+		srv.AddProvisioner(redis.Engine, mgr)
+		engines[redis.Engine] = mgr
+		redisMgr = mgr
+	} else {
+		log.Print("warning: Redis provisioning disabled (needs master key + redis root password)")
+	}
+	if *rabbitRoot != "" && box != nil {
+		mgr := &rabbitmq.Manager{Store: st, Box: box, RootPassword: *rabbitRoot}
+		srv.AddProvisioner(rabbitmq.Engine, mgr)
+		engines[rabbitmq.Engine] = mgr
+	} else {
+		log.Print("warning: RabbitMQ provisioning disabled (needs master key + rabbitmq root password)")
+	}
+	if len(engines) > 0 {
+		deployer.Network = engine.NetworkName
+		deployer.Docker = runtime.CLI{Network: engine.NetworkName, Runtime: *appRuntime}
 	}
 	if *appRuntime != "" {
 		ok, err := runtime.CLI{}.HasRuntime(context.Background(), *appRuntime)
@@ -168,10 +201,15 @@ func runServer(args []string) error {
 	srv.SetScheduler(sched)
 	brunner := &backup.Runner{Store: st, Box: box, Docker: deployer.Docker,
 		Engines: map[string]backup.Engine{}}
-	if mgr != nil {
-		brunner.Engines[mysql.Engine] = mgr
+	for name, mgr := range engines {
+		if eng, ok := mgr.(backup.Engine); ok {
+			brunner.Engines[name] = eng
+		}
 	}
 	brunner.Start(schedCtx)
+	if redisMgr != nil {
+		go redisMgr.Start(schedCtx)
+	}
 	srv.SetBackupRunner(brunner)
 	rt := &router.Router{Store: st, Domain: *domain}
 	errc := make(chan error, 2)

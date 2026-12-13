@@ -22,10 +22,12 @@ func (s *Server) handleDeleteProject(w http.ResponseWriter, r *http.Request) {
 	if p == nil {
 		return
 	}
-	if s.provisioner != nil {
+	if len(s.provisioners) > 0 {
 		if svcs, err := s.store.Services(p.ID); err == nil {
 			for i := range svcs {
-				_ = s.provisioner.Drop(r.Context(), &svcs[i])
+				if prov, ok := s.provisioners[svcs[i].Engine]; ok {
+					_ = prov.Drop(r.Context(), &svcs[i])
+				}
 			}
 		}
 	}

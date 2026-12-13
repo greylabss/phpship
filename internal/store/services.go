@@ -92,6 +92,25 @@ func (s *Store) Services(projectID int64) ([]Service, error) {
 	return out, rows.Err()
 }
 
+// ServicesByEngine lists every project's services for one engine.
+func (s *Store) ServicesByEngine(engine string) ([]Service, error) {
+	rows, err := s.db.Query(`SELECT project_id, engine, db_name, db_user, db_password, host, created_at
+		FROM project_services WHERE engine = ? ORDER BY project_id`, engine)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []Service
+	for rows.Next() {
+		var svc Service
+		if err := scanService(rows, &svc); err != nil {
+			return nil, err
+		}
+		out = append(out, svc)
+	}
+	return out, rows.Err()
+}
+
 // SetServicePassword replaces a service password (already encrypted) and
 // flags a redeploy. Returns sql.ErrNoRows when the service is missing.
 func (s *Store) SetServicePassword(projectID int64, engine, ctPassword string) error {

@@ -18,7 +18,7 @@ import (
 
 	"phpship/internal/backup"
 	"phpship/internal/cron"
-	"phpship/internal/mysql"
+	"phpship/internal/engine"
 	"phpship/internal/runtime"
 	"phpship/internal/secret"
 	"phpship/internal/store"
@@ -44,7 +44,7 @@ type Server struct {
 	internalToken string
 	appsDomain    string
 	secrets       *secret.Box
-	provisioner   mysql.Provisioner
+	provisioners  map[string]engine.Provisioner
 	scheduler     *cron.Scheduler
 	backups       *backup.Runner
 	defCPU        string

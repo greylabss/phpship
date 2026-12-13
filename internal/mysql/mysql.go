@@ -9,7 +9,6 @@ import (
 	"crypto/rand"
 	"database/sql"
 	"fmt"
-	"io"
 	"os"
 	"os/exec"
 	"strconv"
@@ -18,14 +17,16 @@ import (
 
 	gomysql "github.com/go-sql-driver/mysql"
 
+	"phpship/internal/engine"
 	"phpship/internal/secret"
 	"phpship/internal/store"
 )
 
 const (
 	// Engine is the services API name for MySQL.
-	Engine        = "mysql"
-	NetworkName   = "phpship"
+	Engine = "mysql"
+	// NetworkName is the shared private network; see engine.NetworkName.
+	NetworkName   = engine.NetworkName
 	ContainerName = "phpship-mysql"
 	VolumeName    = "phpship-mysql-data"
 	Image         = "mysql:8.4"
@@ -34,22 +35,11 @@ const (
 	Port = 3306
 )
 
-// Provisioner manages per-project database tenants: create, drop, rotate,
-// and logical backup/restore. Manager is the production implementation;
-// API tests use a fake.
-type Provisioner interface {
-	Provision(ctx context.Context, projectID int64, slug string) (*store.Service, error)
-	Drop(ctx context.Context, svc *store.Service) error
-	Rotate(ctx context.Context, svc *store.Service) error
-	// Backup streams a logical dump of the tenant database.
-	Backup(ctx context.Context, svc *store.Service, w io.Writer) error
-	// Restore loads a dump into dbName ("" = tenant database),
-	// creating the database first when it is new.
-	Restore(ctx context.Context, svc *store.Service, dbName string, r io.Reader) error
-}
+// Provisioner manages per-project database tenants; see engine.Provisioner.
+type Provisioner = engine.Provisioner
 
 // ErrExists reports a second provision for the same project and engine.
-var ErrExists = fmt.Errorf("service already provisioned")
+var ErrExists = engine.ErrExists
 
 // Manager runs the shared server container and issues SQL against it.
 type Manager struct {
