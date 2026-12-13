@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <title>phpship</title>
+  <rect width="256" height="256" rx="56" fill="#08080D"/>
+  <g fill="none" stroke="#E879F9" stroke-width="22" stroke-linecap="round" stroke-linejoin="round">
+    <ellipse cx="128" cy="128" rx="104" ry="34" transform="rotate(-18 128 128)"/>
+    <circle cx="128" cy="128" r="58"/>
+    <circle cx="106" cy="108" r="12"/>
+  </g>
+</svg>
