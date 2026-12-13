@@ -29,6 +29,17 @@ func contextWithUser(r *http.Request, u *store.User) context.Context {
 	return context.WithValue(r.Context(), ctxKey{}, u)
 }
 
+type csrfKey struct{}
+
+func contextWithCSRF(ctx context.Context, csrf string) context.Context {
+	return context.WithValue(ctx, csrfKey{}, csrf)
+}
+
+func csrfFrom(r *http.Request) string {
+	csrf, _ := r.Context().Value(csrfKey{}).(string)
+	return csrf
+}
+
 const (
 	sessionCookie = "phpship_session"
 	sessionTTL    = 30 * 24 * time.Hour
@@ -73,6 +84,7 @@ func NewServer(st *store.Store, secureCookie bool) *Server {
 	m.HandleFunc("GET /api/projects/{id}", s.withUser(s.handleProject))
 	m.HandleFunc("GET /api/projects/{id}/deployments", s.withUser(s.handleDeployments))
 	m.HandleFunc("POST /api/users", s.withUser(s.requireAdmin(s.handleCreateUser)))
+	m.HandleFunc("GET /api/tokens", s.withUser(s.handleListTokens))
 	m.HandleFunc("POST /api/tokens", s.withUser(s.handleCreateToken))
 	m.HandleFunc("DELETE /api/tokens/{id}", s.withUser(s.handleDeleteToken))
 	s.registerDeployRoutes(m)
@@ -133,14 +145,14 @@ func hashToken(b []byte) []byte {
 func (s *Server) withUser(next func(http.ResponseWriter, *http.Request)) func(http.ResponseWriter, *http.Request) {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var u *store.User
-		viaCookie := false
+		csrf := ""
 		if c, err := r.Cookie(sessionCookie); err == nil {
 			raw, err := hex.DecodeString(c.Value)
 			if err == nil {
 				if sess, err := s.store.SessionByToken(hashToken(raw)); err == nil {
 					if u2, err := s.store.UserByID(sess.UserID); err == nil {
 						u = u2
-						viaCookie = true
+						csrf = sess.CSRFToken
 						if r.Method != http.MethodGet && r.Method != http.MethodHead {
 							if subtle.ConstantTimeCompare([]byte(r.Header.Get("X-CSRF-Token")), []byte(sess.CSRFToken)) != 1 {
 								writeErr(w, http.StatusForbidden, "bad CSRF token")
@@ -165,8 +177,7 @@ func (s *Server) withUser(next func(http.ResponseWriter, *http.Request)) func(ht
 			writeErr(w, http.StatusUnauthorized, "authentication required")
 			return
 		}
-		_ = viaCookie
-		next(w, r.WithContext(contextWithUser(r, u)))
+		next(w, r.WithContext(contextWithCSRF(contextWithUser(r, u), csrf)))
 	}
 }
 
@@ -464,6 +475,19 @@ func (s *Server) handleCreateUser(w http.ResponseWriter, r *http.Request) {
 
 type tokenBody struct {
 	Name string `json:"name"`
+}
+
+func (s *Server) handleListTokens(w http.ResponseWriter, r *http.Request) {
+	u := userFrom(r)
+	all, err := s.store.APITokens(u.ID)
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, "store error")
+		return
+	}
+	if all == nil {
+		all = []store.APIToken{}
+	}
+	writeJSON(w, http.StatusOK, all)
 }
 
 func (s *Server) handleCreateToken(w http.ResponseWriter, r *http.Request) {

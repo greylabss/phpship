@@ -61,7 +61,11 @@ func (s *Server) handleDeleteProject(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) handleMe(w http.ResponseWriter, r *http.Request) {
 	u := userFrom(r)
-	writeJSON(w, http.StatusOK, map[string]any{"id": u.ID, "email": u.Email, "role": u.Role})
+	// csrf lets cookie clients (the dashboard) recover their token
+	// after a reload; token clients get "" and need none.
+	writeJSON(w, http.StatusOK, map[string]any{
+		"id": u.ID, "email": u.Email, "role": u.Role, "csrf": csrfFrom(r),
+	})
 }
 
 // handleMeta exposes the public app domain so the CLI can print URLs.

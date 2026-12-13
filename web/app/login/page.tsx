@@ -1,9 +1,14 @@
+"use client";
+
+import { useState } from "react";
 import Link from "next/link";
-import { buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Logo } from "@/components/logo";
+import { ApiError } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
 
 function BrandPanel({ title, sub }: { title: string; sub: string }) {
   return (
@@ -51,6 +56,25 @@ export function AuthShell({
 }
 
 export default function LoginPage() {
+  const { login } = useAuth();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      await login(email, password);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Sign in failed");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <AuthShell
       panelTitle="Your server. Your rules."
@@ -58,18 +82,38 @@ export default function LoginPage() {
       title="Sign in"
       sub="Use the account your admin gave you."
     >
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="email">Email</Label>
-        <Input id="email" type="email" placeholder="you@example.com" autoComplete="username" />
-      </div>
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="password">Password</Label>
-        <Input id="password" type="password" placeholder="••••••••" autoComplete="current-password" />
-      </div>
-      <Link href="/" className={buttonVariants({ className: "mt-1 w-full rounded-full" })}>
-        Sign in
-      </Link>
+      <form onSubmit={submit} className="flex flex-col gap-4">
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="email">Email</Label>
+          <Input
+            id="email"
+            type="email"
+            placeholder="you@example.com"
+            autoComplete="username"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+          />
+        </div>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="password">Password</Label>
+          <Input
+            id="password"
+            type="password"
+            placeholder="••••••••"
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+          />
+        </div>
+        {error && <p className="text-[13px] text-destructive">{error}</p>}
+        <Button type="submit" disabled={busy} className="mt-1 w-full rounded-full">
+          {busy ? "Signing in…" : "Sign in"}
+        </Button>
+      </form>
       <p className="text-[13px] text-muted-foreground">
+        First run? <Link href="/setup" className="underline underline-offset-4">Create the admin account</Link>.
         Locked out? Ask whoever has shell access to run{" "}
         <code className="font-mono text-foreground">phpship reset-password</code>.
       </p>

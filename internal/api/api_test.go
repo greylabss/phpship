@@ -173,6 +173,16 @@ func TestTokenAuth(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("bearer list: code=%d", rec.Code)
 	}
+	// The token lists back (without its secret).
+	rec = do(t, mux, "GET", "/api/tokens", "", "Cookie", cookie)
+	var toks []map[string]any
+	_ = json.Unmarshal(rec.Body.Bytes(), &toks)
+	if rec.Code != http.StatusOK || len(toks) != 1 || toks[0]["name"] != "ci" {
+		t.Fatalf("list tokens: %d %s", rec.Code, rec.Body.String())
+	}
+	if _, leaked := toks[0]["token"]; leaked {
+		t.Fatalf("token secret listed: %v", toks[0])
+	}
 	// Garbage bearer 401s.
 	rec = do(t, mux, "GET", "/api/projects", "", "Authorization", "Bearer phpship_deadbeef")
 	if rec.Code != http.StatusUnauthorized {

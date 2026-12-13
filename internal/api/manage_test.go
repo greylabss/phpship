@@ -104,6 +104,9 @@ func TestMeAndMeta(t *testing.T) {
 	if me["email"] != "admin@example.com" || me["role"] != "admin" {
 		t.Fatalf("bad me: %v", me)
 	}
+	if me["csrf"] == nil || me["csrf"] == "" {
+		t.Fatalf("me lacks csrf: %v", me)
+	}
 	if rec := do(t, mux, "GET", "/api/me", ""); rec.Code != http.StatusUnauthorized {
 		t.Fatalf("anon me: %d, want 401", rec.Code)
 	}

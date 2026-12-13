@@ -20,19 +20,27 @@ import {
 } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { useAuth } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 
-const nav = [
-  { href: "/acme", label: "Overview", icon: LayoutGrid, match: (p: string) => /^\/[^/]+$/.test(p) },
-  { href: "/", label: "Projects", icon: FolderKanban, match: (p: string) => p === "/" },
-  { href: "/acme/deployments", label: "Deployments", icon: Rocket, match: (p: string) => p === "/acme/deployments" },
-  { href: "/acme/services", label: "Databases", icon: Database, match: (p: string) => p === "/acme/services" },
-  { href: "/acme/domains", label: "Domains", icon: Globe, match: (p: string) => p === "/acme/domains" },
-  { href: "/acme/cron", label: "Cronjobs", icon: Clock, match: (p: string) => p === "/acme/cron" },
-  { href: "/acme/backups", label: "Backups", icon: Archive, match: (p: string) => p === "/acme/backups" },
-  { href: "/secrets", label: "Vault", icon: Vault, match: (p: string) => p.startsWith("/secrets") },
-  { href: "/settings", label: "Settings", icon: Settings, match: (p: string) => p.startsWith("/settings") },
-];
+function navFor(slug?: string) {
+  const project = slug
+    ? [
+        { href: `/${slug}`, label: "Overview", icon: LayoutGrid, match: (p: string) => p === `/${slug}` },
+        { href: `/${slug}/deployments`, label: "Deployments", icon: Rocket, match: (p: string) => p === `/${slug}/deployments` },
+        { href: `/${slug}/services`, label: "Databases", icon: Database, match: (p: string) => p === `/${slug}/services` },
+        { href: `/${slug}/domains`, label: "Domains", icon: Globe, match: (p: string) => p === `/${slug}/domains` },
+        { href: `/${slug}/cron`, label: "Cronjobs", icon: Clock, match: (p: string) => p === `/${slug}/cron` },
+        { href: `/${slug}/backups`, label: "Backups", icon: Archive, match: (p: string) => p === `/${slug}/backups` },
+      ]
+    : [];
+  return [
+    ...project,
+    { href: "/", label: "Projects", icon: FolderKanban, match: (p: string) => p === "/" },
+    { href: "/secrets", label: "Vault", icon: Vault, match: (p: string) => p.startsWith("/secrets") },
+    { href: "/settings", label: "Settings", icon: Settings, match: (p: string) => p.startsWith("/settings") },
+  ];
+}
 
 function sectionFor(pathname: string): string {
   const seg = pathname.split("/").filter(Boolean);
@@ -59,16 +67,20 @@ export function AppShell({
   context,
   contextSub,
   actions,
+  projectSlug,
   children,
 }: {
   pathname: string;
   context: string;
   contextSub?: string;
   actions?: React.ReactNode;
+  projectSlug?: string;
   children: React.ReactNode;
 }) {
   const [collapsed, setCollapsed] = useState(false);
+  const { me, logout } = useAuth();
   const section = sectionFor(pathname);
+  const nav = navFor(projectSlug);
   return (
     <div
       className={cn(
@@ -120,15 +132,22 @@ export function AppShell({
               </Link>
             );
           })}
-          <div className="mt-auto hidden items-center gap-2.5 border-t border-border pt-3 md:flex">
+          <button
+            type="button"
+            onClick={() => void logout()}
+            title="Sign out"
+            className="mt-auto hidden w-full items-center gap-2.5 rounded-xl border-t border-border px-0 pt-3 text-left hover:opacity-80 md:flex"
+          >
             <Avatar className="h-8 w-8 rounded-full bg-primary text-primary-foreground">
-              <AvatarFallback className="bg-primary text-xs text-primary-foreground">E</AvatarFallback>
+              <AvatarFallback className="bg-primary text-xs text-primary-foreground">
+                {(me?.email ?? "?").slice(0, 1).toUpperCase()}
+              </AvatarFallback>
             </Avatar>
-            <div className={cn("text-sm leading-tight", collapsed && "md:hidden")}>
-              admin
-              <div className="text-xs text-muted-foreground">owner</div>
+            <div className={cn("min-w-0 text-sm leading-tight", collapsed && "md:hidden")}>
+              <div className="truncate">{me?.email ?? "…"}</div>
+              <div className="text-xs text-muted-foreground">{me?.role ?? ""} · sign out</div>
             </div>
-          </div>
+          </button>
         </div>
       </aside>
       <div className="min-w-0">

@@ -1,74 +1,57 @@
-import { notFound } from "next/navigation";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import { projects } from "@/lib/mock";
+"use client";
+
+import { useEffect, useState } from "react";
+import { useParams } from "next/navigation";
 import { SectionCard } from "@/components/blocks";
 import { StatusDot } from "@/components/status";
-import { Plus } from "lucide-react";
+import { api, type Deployment } from "@/lib/api";
+import { appUrl, previewUrl, useMeta, useProject } from "@/lib/projects";
 
-export default async function DomainsPage({ params }: { params: Promise<{ project: string }> }) {
-  const { project: slug } = await params;
-  const project = projects.find((p) => p.slug === slug);
-  if (!project) notFound();
+export default function DomainsPage() {
+  const { project: slug } = useParams<{ project: string }>();
+  const { project } = useProject(slug);
+  const domain = useMeta();
+  const [rows, setRows] = useState<Deployment[]>([]);
+
+  useEffect(() => {
+    if (!project) return;
+    api.deployments(project.id).then(setRows).catch(() => {});
+  }, [project]);
+
+  if (!project) return <p className="text-sm text-muted-foreground">Loading…</p>;
+  const prod = rows.find((d) => d.production);
+  const others = rows.filter((d) => !d.production).slice(0, 5);
 
   return (
     <>
       <SectionCard title="Preview URLs" sub="one per deployment, served by the same router">
         <div className="flex flex-col gap-2 font-mono text-[13px]">
           <div className="flex items-center gap-2.5">
-            <StatusDot status="ready" />
-            <code>{project.domain} → production</code>
+            <StatusDot status={prod ? prod.status : "queued"} />
+            <code>{appUrl(project.slug, domain)} → production</code>
           </div>
-          <div className="flex items-center gap-2.5">
-            <StatusDot status="building" pulse />
-            <code>
-              {project.name}--b81e4.{project.domain.split(".").slice(1).join(".")} → building
-            </code>
-          </div>
+          {prod && (
+            <div className="flex items-center gap-2.5">
+              <StatusDot status={prod.status} />
+              <code>{previewUrl(project.slug, prod.id, domain)} → pinned #{prod.id}</code>
+            </div>
+          )}
+          {others.map((d) => (
+            <div key={d.id} className="flex items-center gap-2.5">
+              <StatusDot status={d.status} pulse />
+              <code>
+                {previewUrl(project.slug, d.id, domain)} → {d.status}
+              </code>
+            </div>
+          ))}
+          {rows.length === 0 && <p className="font-sans text-sm text-muted-foreground">No deployments yet.</p>}
         </div>
       </SectionCard>
-      <SectionCard
-        title="Custom domains"
-        sub="point a CNAME at the server · HTTPS is issued on first visit"
-        right={
-          <Dialog>
-            <DialogTrigger
-              render={
-                <Button size="sm" className="rounded-full">
-                  <Plus className="h-4 w-4" strokeWidth={1.5} /> Add domain
-                </Button>
-              }
-            />
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle className="font-display text-xl">Add domain</DialogTitle>
-                <DialogDescription>CNAME it at the server first, then add it here.</DialogDescription>
-              </DialogHeader>
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="domain">Domain</Label>
-                <Input id="domain" placeholder="app.example.com" className="font-mono" />
-              </div>
-              <DialogFooter>
-                <Button className="rounded-full">Add domain</Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
-        }
-      >
+      <SectionCard title="Custom domains" sub="point a CNAME at the server · HTTPS is issued on first visit">
         <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center">
           <p className="text-sm text-muted-foreground">
-            No custom domains yet. The platform answers Caddy&apos;s hostname check, so no DNS provider API is
-            needed.
+            Custom domains are not wired yet. The platform answers Caddy&apos;s hostname check, so no DNS provider
+            API is needed once they are.
           </p>
         </div>
       </SectionCard>

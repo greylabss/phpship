@@ -58,6 +58,15 @@ func (s *Server) handleBackupConfigSet(w http.ResponseWriter, r *http.Request) {
 	}
 	cfg := backup.Config{Endpoint: b.Endpoint, Bucket: b.Bucket, Region: b.Region,
 		AccessKey: b.AccessKey, SecretKey: b.SecretKey}
+	if cfg.SecretKey == "" {
+		// Empty keeps the stored secret; the dashboard never shows it back.
+		prev, ok, err := backup.LoadConfig(s.store, s.secrets)
+		if err != nil || !ok {
+			writeErr(w, http.StatusBadRequest, "endpoint, bucket, access key and secret key are all required")
+			return
+		}
+		cfg.SecretKey = prev.SecretKey
+	}
 	if err := backup.SaveConfig(s.store, s.secrets, cfg); err != nil {
 		writeErr(w, http.StatusBadRequest, err.Error())
 		return

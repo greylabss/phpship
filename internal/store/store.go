@@ -132,9 +132,10 @@ type Session struct {
 }
 
 type APIToken struct {
-	ID     int64
-	UserID int64
-	Name   string
+	ID        int64     `json:"id"`
+	UserID    int64     `json:"-"`
+	Name      string    `json:"name"`
+	CreatedAt time.Time `json:"created_at"`
 }
 
 // Statuses for deployments.
@@ -373,6 +374,27 @@ func (s *Store) APITokenUser(tokenHash []byte) (int64, error) {
 func (s *Store) DeleteAPIToken(id, userID int64) error {
 	_, err := s.db.Exec(`DELETE FROM api_tokens WHERE id = ? AND user_id = ?`, id, userID)
 	return err
+}
+
+// APITokens lists a user's tokens (hashes stay in the database).
+func (s *Store) APITokens(userID int64) ([]APIToken, error) {
+	rows, err := s.db.Query(`SELECT id, user_id, name, created_at FROM api_tokens
+		WHERE user_id = ? ORDER BY id`, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []APIToken
+	for rows.Next() {
+		var t APIToken
+		var created string
+		if err := rows.Scan(&t.ID, &t.UserID, &t.Name, &created); err != nil {
+			return nil, err
+		}
+		t.CreatedAt, _ = time.Parse(time.RFC3339Nano, created)
+		out = append(out, t)
+	}
+	return out, rows.Err()
 }
 
 func (s *Store) CreateProject(slug, name, repoURL, branch string) (*Project, error) {

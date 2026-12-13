@@ -147,6 +147,13 @@ func TestBackupConfig(t *testing.T) {
 	if _, ok := v["secret_key"]; ok {
 		t.Fatal("secret key exposed after save")
 	}
+	// Empty secret keeps the stored one.
+	rec = do(t, mux, "PUT", "/api/backups/config",
+		`{"endpoint":"`+srv.URL+`","bucket":"bkt","region":"us-east-1","access_key":"ak","secret_key":""}`,
+		"Cookie", cookie, "X-CSRF-Token", csrf)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("keep secret: %d %s", rec.Code, rec.Body.String())
+	}
 	// Members are locked out of storage config.
 	pid := createProject(t, mux, cookie, csrf, gitFixture(t))
 	mCookie, mCSRF := memberSession(t, mux, cookie, csrf, pid)

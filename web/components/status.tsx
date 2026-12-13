@@ -1,6 +1,6 @@
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import type { DeployStatus } from "@/lib/mock";
+import type { DeployStatus } from "@/lib/api";
 
 const dot: Record<DeployStatus, string> = {
   ready: "bg-success",
