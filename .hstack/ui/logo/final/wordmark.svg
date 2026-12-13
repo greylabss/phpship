@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 160">
+  <title>phpship wordmark</title>
+  <!-- NOTE: live text (Lora/Georgia serif, lowercase). Outline to paths before production use. -->
+  <text x="240" y="112" text-anchor="middle" font-family="Lora, Georgia, 'Times New Roman', serif" font-size="96" font-weight="500" letter-spacing="-2" fill="#1B1E1C">phpship</text>
+</svg>

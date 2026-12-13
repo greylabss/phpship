@@ -1,0 +1,9 @@
+<svg fill="#ffffff" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><title>phpship logo</title>
+  
+  <g fill="#ffffff">
+    <rect x="40" y="64" width="132" height="30" rx="15"/>
+    <rect x="40" y="108" width="100" height="30" rx="15"/>
+    <rect x="40" y="152" width="68" height="30" rx="15"/>
+    <rect x="196" y="44" width="20" height="158" rx="10"/>
+  </g>
+</svg>

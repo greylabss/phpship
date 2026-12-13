@@ -1,0 +1,11 @@
+<svg fill="#bc4b24" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 256"><title>phpship logo</title>
+  
+  <!-- NOTE: wordmark is live text (Lora/Georgia serif, lowercase). Outline to paths before production use. -->
+  <g fill="#bc4b24">
+    <rect x="40" y="64" width="132" height="30" rx="15"/>
+    <rect x="40" y="108" width="100" height="30" rx="15"/>
+    <rect x="40" y="152" width="68" height="30" rx="15"/>
+    <rect x="196" y="44" width="20" height="158" rx="10"/>
+  </g>
+  <text x="272" y="166" font-family="Lora, Georgia, 'Times New Roman', serif" font-size="104" font-weight="500" letter-spacing="-2" fill="#bc4b24">phpship</text>
+</svg>

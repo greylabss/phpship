@@ -1,0 +1,48 @@
+# Self-hosted phpship stack: control plane + Caddy (TLS + front door).
+# MySQL is managed by the platform itself: the first provision starts the
+# phpship-mysql container on the phpship network (lazy start saves RAM).
+services:
+  phpship:
+    build: ..
+    image: phpship:latest
+    restart: unless-stopped
+    environment:
+      PHPSHIP_DATA_DIR: /data
+      PHPSHIP_DOMAIN: ${APPS_DOMAIN}
+      PHPSHIP_SECURE_COOKIE: "1"
+      PHPSHIP_INTERNAL_TOKEN: ${INTERNAL_TOKEN}
+      PHPSHIP_MASTER_KEY: ${MASTER_KEY}
+      PHPSHIP_MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      PHPSHIP_APP_RUNTIME: ${APP_RUNTIME:-}
+      PHPSHIP_DEFAULT_CPU: ${DEFAULT_CPU:-}
+      PHPSHIP_DEFAULT_MEMORY: ${DEFAULT_MEMORY:-}
+    volumes:
+      - phpship-data:/data
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      - net
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      CONTROL_DOMAIN: ${CONTROL_DOMAIN}
+      APPS_DOMAIN: ${APPS_DOMAIN}
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    depends_on:
+      - phpship
+    networks:
+      - net
+
+volumes:
+  phpship-data:
+  caddy-data:
+
+networks:
+  net:

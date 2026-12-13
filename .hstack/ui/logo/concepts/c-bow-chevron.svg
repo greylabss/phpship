@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <title>phpship bow chevron</title>
+  <g fill="none" stroke="#111111" stroke-width="30" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M72 56 L184 121 L72 186 Z"/>
+    <path d="M108 121 H150" stroke-width="24"/>
+  </g>
+</svg>

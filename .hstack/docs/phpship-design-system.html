@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>phpship — design system and logo concepts</title>
+<style>
+:root{
+  --background:#FFFFFF; --surface:#F6F1E8; --surface-2:#EFE7D8;
+  --foreground:#1B1E1C; --muted:#5C6663; --border:#E5DCCB;
+  --primary:#141817; --primary-fg:#FFFFFF; --accent:#BC4B24;
+  --danger:#B3261E; --success:#1E7E34;
+  --radius:16px; --font-display:"Iowan Old Style",Palatino,Georgia,serif;
+  --font-sans:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif;
+  --font-mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box} body{margin:0;background:var(--background);color:var(--foreground);font-family:var(--font-sans);font-size:15px;line-height:1.6}
+.wrap{max-width:1200px;margin:0 auto;padding:0 32px}
+.topbar{display:flex;align-items:center;gap:16px;height:64px;border-bottom:1px solid var(--border)}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--font-display);font-size:20px}
+.brand svg{width:28px;height:28px}
+.nav{display:flex;gap:20px;margin-left:24px;font-size:13px;color:var(--muted)}
+.nav a{color:inherit;text-decoration:none}
+.btn{font:500 13px var(--font-sans);border-radius:999px;padding:9px 18px;border:1px solid transparent;cursor:pointer}
+.btn-primary{background:var(--primary);color:var(--primary-fg)}
+.btn-secondary{background:transparent;border-color:var(--border);color:var(--foreground)}
+.hero-band{background:var(--surface);border-bottom:1px solid var(--border)}
+.hero{padding:64px 0 48px}
+.hero h1{font-family:var(--font-display);font-weight:500;font-size:56px;line-height:1.05;letter-spacing:-0.02em;margin:0 0 16px;max-width:640px}
+.hero h1 span{color:var(--muted)}
+.hero p{max-width:640px;color:var(--muted);margin:0 0 24px}
+.urlchips{display:flex;gap:8px;flex-wrap:wrap;font-family:var(--font-mono);font-size:13px}
+.urlchips code{background:#fff;border:1px solid var(--border);border-radius:999px;padding:6px 14px}
+.pipe{background:#fff;border:1px solid var(--border);border-radius:24px;margin:0 0 48px;overflow:hidden;box-shadow:0 1px 2px rgba(27,30,28,.06),0 8px 24px rgba(27,30,28,.06)}
+.pipe-head{display:flex;align-items:center;gap:10px;padding:16px 24px;border-bottom:1px solid var(--border);font-size:13px}
+.dot{width:10px;height:10px;border-radius:50%}
+.steps{display:grid;grid-template-columns:1fr 1fr 1fr}
+.step{padding:24px;border-right:1px solid var(--border)}
+.step:last-child{border-right:0}
+.step h3{font-size:14px;margin:0 0 4px}
+.step p{font-size:13px;color:var(--muted);margin:0 0 12px}
+.step pre{font-family:var(--font-mono);font-size:12px;background:var(--primary);color:#E8E4DA;border-radius:12px;padding:12px 16px;margin:0;white-space:pre-wrap}
+section.block{padding:64px 0;border-bottom:1px solid var(--border)}
+.kicker{font-size:13px;color:var(--muted);margin:0 0 8px}
+h2{font-family:var(--font-display);font-weight:500;font-size:36px;letter-spacing:-0.01em;margin:0 0 8px}
+.lede{color:var(--muted);max-width:640px;margin:0 0 32px}
+.swatches{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+.sw{border:1px solid var(--border);border-radius:16px;overflow:hidden}
+.sw i{display:block;height:64px}
+.sw div{padding:8px 12px;font-size:12px}
+.sw b{display:block;font-size:12px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.badge{font-size:12px;font-weight:500;border-radius:999px;padding:4px 12px;border:1px solid var(--border);display:inline-flex;align-items:center;gap:6px}
+.input{height:40px;border:1px solid var(--border);border-radius:12px;padding:0 14px;font:400 14px var(--font-sans);min-width:240px;background:#fff;color:var(--foreground)}
+.deployrow{display:flex;align-items:center;gap:16px;border:1px solid var(--border);border-radius:16px;padding:16px 20px;background:#fff}
+.deployrow code{font-family:var(--font-mono);font-size:12px;color:var(--muted)}
+.logos{display:grid;grid-template-columns:1fr 1fr 1fr;gap:24px}
+.logo-card{border:1px solid var(--border);border-radius:16px;padding:32px 24px;background:#fff;text-align:left}
+.logo-card svg{width:96px;height:96px}
+.logo-card .sizes{display:flex;gap:16px;align-items:end;margin:16px 0}
+.logo-card h3{font-family:var(--font-display);font-size:20px;margin:16px 0 4px}
+.logo-card p{font-size:13px;color:var(--muted);margin:0 0 8px}
+.risk{font-size:13px;border-top:1px dashed var(--border);padding-top:8px}
+footer{padding:48px 0;color:var(--muted);font-size:13px}
+footer .cols{display:grid;grid-template-columns:repeat(4,1fr);gap:24px}
+footer a{color:inherit;text-decoration:none;display:block;margin-bottom:8px}
+@media(max-width:800px){.hero h1{font-size:40px}.steps{grid-template-columns:1fr}.step{border-right:0;border-bottom:1px solid var(--border)}.swatches{grid-template-columns:repeat(3,1fr)}.logos{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="topbar wrap">
+  <div class="brand"><svg viewBox="0 0 256 256"><g fill="none" stroke="#141817" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"><path d="M96 216 V52 H150 Q192 52 192 94 Q192 136 150 136 H96"/><path d="M56 216 H200"/></g></svg>phpship</div>
+  <div class="nav"><a href="#">Deploys</a><a href="#">Services</a><a href="#">Secrets</a><a href="#">Backups</a></div>
+  <div style="flex:1"></div>
+  <button class="btn btn-primary">Open dashboard</button>
+</div>
+<div class="hero-band"><div class="wrap hero">
+  <h1>Push. Built. <span>Live on your server.</span></h1>
+  <p>phpship is a self-hosted deploy platform for PHP and Laravel. Connect a repo, push a branch, and the build goes live at its own subdomain with MySQL provisioned.</p>
+  <div class="urlchips"><code>acme.phpship.example</code><code>acme--a3f9c1.phpship.example</code></div>
+</div></div>
+<div class="wrap">
+  <div style="height:32px"></div>
+  <div class="pipe">
+    <div class="pipe-head"><span class="dot" style="background:var(--success)"></span><b>acme</b><span style="color:var(--muted)">main · a3f9c1d · ready in 2m 41s</span></div>
+    <div class="steps">
+      <div class="step"><h3>1 · Clone and detect</h3><p>Laravel detected: artisan, public/index.php, PHP ^8.3.</p><pre>$ git clone --branch main
+$ composer install --no-dev</pre></div>
+      <div class="step"><h3>2 · Build image</h3><p>php-8.3-apache, pdo_mysql, opcache; storage/ persisted.</p><pre>$ docker build -t acme:a3f9c1d
+$ healthcheck GET / → 200</pre></div>
+      <div class="step"><h3>3 · Flip route</h3><p>Proxy moves app.domain to the new container; old kept for rollback.</p><pre>acme.phpship.example → live
+rollback: acme:a3f8e02 kept</pre></div>
+    </div>
+  </div>
+  <section class="block">
+    <p class="kicker">Tokens</p>
+    <h2>Warm paper, one clay accent.</h2>
+    <p class="lede">Neutrals tinted toward clay do the work. Black pills act; clay marks state. Muted text holds 5.9:1 on white; body text 16.8:1.</p>
+    <div class="swatches">
+      <div class="sw"><i style="background:#FFFFFF;border-bottom:1px solid var(--border)"></i><div><b>background</b>#FFFFFF page</div></div>
+      <div class="sw"><i style="background:#F6F1E8"></i><div><b>surface</b>#F6F1E8 bands</div></div>
+      <div class="sw"><i style="background:#EFE7D8"></i><div><b>surface-2</b>#EFE7D8 recess</div></div>
+      <div class="sw"><i style="background:#1B1E1C"></i><div><b>text</b>#1B1E1C · 16.8:1</div></div>
+      <div class="sw"><i style="background:#5C6663"></i><div><b>muted</b>#5C6663 · 5.9:1</div></div>
+      <div class="sw"><i style="background:#BC4B24"></i><div><b>accent clay</b>#BC4B24 state only</div></div>
+    </div>
+    <p class="lede" style="margin-top:24px">Type: Lora 500 display / Inter 400-500 text / JetBrains Mono for code and SHAs only. Radius: pills for controls, 16 cards, 24 media. Spacing from 4 8 12 16 24 32 48 64 96 128.</p>
+  </section>
+  <section class="block">
+    <p class="kicker">Components</p>
+    <h2>Small quiet controls.</h2>
+    <p class="lede">One primary per view. Status is a dot plus a word, never color alone.</p>
+    <div class="row" style="margin-bottom:16px">
+      <button class="btn btn-primary">Deploy</button>
+      <button class="btn btn-secondary">View logs</button>
+      <span class="badge"><span class="dot" style="background:var(--success)"></span>ready</span>
+      <span class="badge"><span class="dot" style="background:var(--accent)"></span>building</span>
+      <span class="badge"><span class="dot" style="background:var(--danger)"></span>failed</span>
+    </div>
+    <div class="row" style="margin-bottom:16px"><input class="input" value="acme.phpship.example" readonly></div>
+    <div class="deployrow"><span class="dot" style="background:var(--success)"></span><b>a3f9c1d</b><code>main · 2m 41s · php 8.3</code><div style="flex:1"></div><button class="btn btn-secondary">Rollback</button></div>
+  </section>
+  <section class="block">
+    <p class="kicker">Logo concepts · greyscale, judged on form</p>
+    <h2>One idea per mark.</h2>
+    <p class="lede">All three work in black, at 16px, and reversed. Color comes after you pick a direction.</p>
+    <div class="logos">
+      <div class="logo-card">
+        <svg viewBox="0 0 256 256"><g fill="none" stroke="#111111" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"><path d="M96 216 V52 H150 Q192 52 192 94 Q192 136 150 136 H96"/><path d="M56 216 H200"/></g></svg>
+        <div class="sizes"><svg viewBox="0 0 256 256" style="width:64px;height:64px"><g fill="none" stroke="#111" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"><path d="M96 216 V52 H150 Q192 52 192 94 Q192 136 150 136 H96"/><path d="M56 216 H200"/></g></svg><svg viewBox="0 0 256 256" style="width:32px;height:32px"><g fill="none" stroke="#111" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"><path d="M96 216 V52 H150 Q192 52 192 94 Q192 136 150 136 H96"/><path d="M56 216 H200"/></g></svg><svg viewBox="0 0 256 256" style="width:16px;height:16px"><g fill="none" stroke="#111" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"><path d="M96 216 V52 H150 Q192 52 192 94 Q192 136 150 136 H96"/><path d="M56 216 H200"/></g></svg></div>
+        <h3>A — Harbor P · letterform ← recommended</h3>
+        <p><b>Idea:</b> the product initial moored at a dock line.</p>
+        <p><b>Why it fits:</b> calm and stable base; reads at 16px; the dock line becomes the hull-line brand art.</p>
+        <p class="risk">Risk: letterforms are common in dev tools; the dock line carries the distinction.</p>
+      </div>
+      <div class="logo-card">
+        <svg viewBox="0 0 256 256"><g fill="#111111"><rect x="40" y="64" width="132" height="30" rx="15"/><rect x="40" y="108" width="100" height="30" rx="15"/><rect x="40" y="152" width="68" height="30" rx="15"/><rect x="196" y="44" width="20" height="158" rx="10"/></g></svg>
+        <div class="sizes"><svg viewBox="0 0 256 256" style="width:64px;height:64px"><g fill="#111"><rect x="40" y="64" width="132" height="30" rx="15"/><rect x="40" y="108" width="100" height="30" rx="15"/><rect x="40" y="152" width="68" height="30" rx="15"/><rect x="196" y="44" width="20" height="158" rx="10"/></g></svg><svg viewBox="0 0 256 256" style="width:32px;height:32px"><g fill="#111"><rect x="40" y="64" width="132" height="30" rx="15"/><rect x="40" y="108" width="100" height="30" rx="15"/><rect x="40" y="152" width="68" height="30" rx="15"/><rect x="196" y="44" width="20" height="158" rx="10"/></g></svg><svg viewBox="0 0 256 256" style="width:16px;height:16px"><g fill="#111"><rect x="40" y="64" width="132" height="30" rx="15"/><rect x="40" y="108" width="100" height="30" rx="15"/><rect x="40" y="152" width="68" height="30" rx="15"/><rect x="196" y="44" width="20" height="158" rx="10"/></g></svg></div>
+        <h3>B — Stack Sail · abstract</h3>
+        <p><b>Idea:</b> stacked build layers rise into a sail around a mast.</p>
+        <p><b>Why it fits:</b> containers-to-ship in one shape; most ownable; solid fills survive favicon size.</p>
+        <p class="risk">Risk: abstract marks need exposure before people read the sail; needs the wordmark beside it at first.</p>
+      </div>
+      <div class="logo-card">
+        <svg viewBox="0 0 256 256"><g fill="none" stroke="#111111" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"><path d="M72 56 L184 121 L72 186 Z"/><path d="M108 121 H150" stroke-width="24"/></g></svg>
+        <div class="sizes"><svg viewBox="0 0 256 256" style="width:64px;height:64px"><g fill="none" stroke="#111" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"><path d="M72 56 L184 121 L72 186 Z"/><path d="M108 121 H150" stroke-width="24"/></g></svg><svg viewBox="0 0 256 256" style="width:32px;height:32px"><g fill="none" stroke="#111" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"><path d="M72 56 L184 121 L72 186 Z"/><path d="M108 121 H150" stroke-width="24"/></g></svg><svg viewBox="0 0 256 256" style="width:16px;height:16px"><g fill="none" stroke="#111" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"><path d="M72 56 L184 121 L72 186 Z"/><path d="M108 121 H150" stroke-width="24"/></g></svg></div>
+        <h3>C — Bow Chevron · pictorial</h3>
+        <p><b>Idea:</b> a deploy arrow that is also a ship's bow cutting forward.</p>
+        <p><b>Why it fits:</b> forward motion for deploys; simplest geometry; strong at large sizes.</p>
+        <p class="risk">Risk: chevrons and play triangles are the category's busiest corner; closest to a cliché.</p>
+      </div>
+    </div>
+    <p class="lede" style="margin-top:24px"><b>My recommendation: A.</b> It names the product, survives 16px, and gives the system its hull-line motif for free. B is the backup if you want the most distinctive mark and accept a slower read.</p>
+  </section>
+  <footer><div class="cols">
+    <div><b style="color:var(--foreground)">phpship</b><a href="#">Deploys</a><a href="#">Services</a><a href="#">Backups</a></div>
+    <div><b style="color:var(--foreground)">Docs</b><a href="#">Quickstart</a><a href="#">phpship.json</a><a href="#">CLI</a></div>
+    <div><b style="color:var(--foreground)">Project</b><a href="#">MIT license</a><a href="#">Changelog</a><a href="#">Status</a></div>
+    <div><b style="color:var(--foreground)">Server</b><a href="#">Upgrade</a><a href="#">Reset password</a><a href="#">Support</a></div>
+  </div></footer>
+</div>
+</body>
+</html>

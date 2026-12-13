@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>phpship — acme dashboard (mock)</title>
+<style>
+:root{
+  --background:#FFFFFF; --surface:#F6F1E8; --surface-2:#EFE7D8;
+  --foreground:#1B1E1C; --muted:#5C6663; --border:#E5DCCB;
+  --primary:#141817; --primary-fg:#FFFFFF; --accent:#BC4B24;
+  --danger:#B3261E; --success:#1E7E34;
+  --font-display:"Iowan Old Style",Palatino,Georgia,serif;
+  --font-sans:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif;
+  --font-mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box} body{margin:0;background:var(--background);color:var(--foreground);font-family:var(--font-sans);font-size:15px;line-height:1.6}
+a{color:inherit}
+button{font:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.shell{display:grid;grid-template-columns:240px 1fr;align-items:start}
+/* sidebar */
+.side{border-right:1px solid var(--border);padding:20px 16px;display:flex;flex-direction:column;gap:4px;background:#fff;position:sticky;top:0;min-height:600px}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--font-display);font-size:19px;padding:4px 8px 16px}
+.brand svg{width:26px;height:26px}
+.navlabel{font-size:12px;color:var(--muted);padding:12px 8px 4px}
+.navitem{display:flex;align-items:center;gap:10px;padding:8px;border-radius:12px;font-size:14px;text-decoration:none;border:1px solid transparent;width:100%;background:none;cursor:pointer;text-align:left}
+.navitem svg{width:18px;height:18px;flex:none}
+.navitem.active{background:var(--surface);border-color:var(--border);font-weight:500}
+.account{margin-top:auto;border-top:1px solid var(--border);padding-top:12px;display:flex;align-items:center;gap:10px;font-size:13px}
+.avatar{width:32px;height:32px;border-radius:50%;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:500}
+/* main */
+.main{min-width:0}
+.topbar{height:56px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;padding:0 32px;position:sticky;top:0;background:#fff;z-index:5}
+.topbar h1{font-family:var(--font-display);font-size:20px;font-weight:500;margin:0}
+.crumb{color:var(--muted);font-size:13px}
+.btn{font:500 13px var(--font-sans);border-radius:999px;padding:9px 18px;border:1px solid transparent;cursor:pointer;min-height:36px}
+.btn-primary{background:var(--primary);color:var(--primary-fg)}
+.btn-secondary{background:transparent;border-color:var(--border);color:var(--foreground)}
+.content{padding:32px;max-width:1120px;display:flex;flex-direction:column;gap:24px}
+.card{background:#fff;border:1px solid var(--border);border-radius:16px;box-shadow:0 1px 2px rgba(27,30,28,.06),0 8px 24px rgba(27,30,28,.06)}
+.card-h{padding:16px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
+.card-h h2{font-size:14px;margin:0;font-weight:500}
+.card-h .sub{font-size:13px;color:var(--muted)}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.badge{font-size:12px;font-weight:500;border-radius:999px;padding:4px 12px;border:1px solid var(--border);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.prod{padding:24px;display:flex;flex-direction:column;gap:16px}
+.prod-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.prod-top .live{font-family:var(--font-display);font-size:24px}
+.urlchips{display:flex;gap:8px;flex-wrap:wrap;font-family:var(--font-mono);font-size:13px}
+.urlchips code{background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:6px 14px}
+.meta{display:flex;gap:24px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.meta b{color:var(--foreground);font-weight:500}
+.meta code{font-family:var(--font-mono);font-size:13px;color:var(--foreground)}
+.steps{display:grid;grid-template-columns:1fr 1fr 1fr}
+.step{padding:20px 24px;border-right:1px solid var(--border)}
+.step:last-child{border-right:0}
+.step h3{font-size:14px;margin:0 0 4px;font-weight:500}
+.step p{font-size:13px;color:var(--muted);margin:0 0 12px}
+.step pre{font-family:var(--font-mono);font-size:12px;background:var(--primary);color:#E8E4DA;border-radius:12px;padding:12px 16px;margin:0;white-space:pre-wrap}
+table.deploys{width:100%;border-collapse:collapse;font-size:14px}
+table.deploys th{text-align:left;font-size:12px;color:var(--muted);font-weight:500;padding:12px 16px 12px 24px;border-bottom:1px solid var(--border)}
+table.deploys td{padding:14px 16px 14px 24px;border-bottom:1px solid var(--border);vertical-align:middle}
+table.deploys tr:last-child td{border-bottom:0}
+table.deploys code{font-family:var(--font-mono);font-size:13px}
+.rowactions{display:flex;gap:8px}
+.linkbtn{background:none;border:0;color:var(--foreground);font-size:13px;font-weight:500;cursor:pointer;padding:8px 4px;text-decoration:underline;text-underline-offset:3px}
+.linkbtn.danger{color:var(--danger)}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:24px}
+.mini{padding:20px 24px}
+.mini h3{font-size:14px;margin:0 0 4px;font-weight:500}
+.mini p{font-size:13px;color:var(--muted);margin:0 0 12px}
+.mini code{font-family:var(--font-mono);font-size:12px}
+.kv{display:flex;justify-content:space-between;font-size:13px;padding:6px 0;border-top:1px dashed var(--border)}
+.kv span:first-child{color:var(--muted)}
+footer{padding:24px 32px;color:var(--muted);font-size:13px;border-top:1px solid var(--border)}
+@media(max-width:900px){
+  .shell{grid-template-columns:1fr}
+  .side{position:static;height:auto;flex-direction:row;align-items:center;overflow-x:auto;border-right:0;border-bottom:1px solid var(--border);padding:12px 16px}
+  .brand{padding:0 8px 0 0;font-size:17px}
+  .navlabel,.account{display:none}
+  .navitem{white-space:nowrap;padding:8px 12px}
+  .content{padding:16px}
+  .steps{grid-template-columns:1fr}
+  .step{border-right:0;border-bottom:1px solid var(--border)}
+  .step:last-child{border-bottom:0}
+  .grid3{grid-template-columns:1fr}
+  .topbar{padding:0 16px}
+  .tablewrap{overflow-x:auto}
+  table.deploys{min-width:560px}
+  .btn{min-height:44px}
+  .navitem{min-height:44px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none !important;animation:none !important}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.dot.pulse{animation:pulse 1.6s ease-in-out infinite}
+</style>
+</head>
+<body>
+<div class="shell">
+  <nav class="side" aria-label="Primary">
+    <div class="brand"><svg viewBox="0 0 256 256" aria-hidden="true"><g fill="#1B1E1C"><rect x="40" y="64" width="132" height="30" rx="15"/><rect x="40" y="108" width="100" height="30" rx="15"/><rect x="40" y="152" width="68" height="30" rx="15"/><rect x="196" y="44" width="20" height="158" rx="10"/></g></svg>phpship</div>
+    <div class="navlabel">acme</div>
+    <a class="navitem active" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Overview</a>
+    <a class="navitem" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>Deployments</a>
+    <a class="navitem" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>Services</a>
+    <a class="navitem" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Cron</a>
+    <a class="navitem" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 8h14M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8M9 8V5h6v3"/></svg>Backups</a>
+    <a class="navitem" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1.5-3.5 4-5 7-5s5.5 1.5 7 5"/></svg>Secrets</a>
+    <div class="account"><span class="avatar">E</span><span>admin<br><span style="color:var(--muted)">owner</span></span></div>
+  </nav>
+  <div class="main">
+    <div class="topbar"><span class="crumb">Projects /</span><h1>acme</h1><div style="flex:1"></div><button class="btn btn-secondary">View logs</button><button class="btn btn-primary">Deploy</button></div>
+    <div class="content">
+      <section class="card" aria-label="Production">
+        <div class="card-h"><span class="dot" style="background:var(--success)"></span><h2>Production</h2><span class="sub">main · a3f9c1d · ready in 2m 41s</span></div>
+        <div class="prod">
+          <div class="prod-top"><span class="live">acme is live.</span></div>
+          <div class="urlchips"><code>acme.phpship.example</code><code>acme--a3f9c1.phpship.example</code></div>
+          <div class="meta"><span>PHP <b>8.3</b></span><span>Laravel <b>11</b></span><span>Database <b><code>acme</code> · MySQL</b></span><span>Deploys this week <b>6</b></span></div>
+        </div>
+      </section>
+
+      <section class="card" aria-label="Latest pipeline">
+        <div class="card-h"><span class="dot" style="background:var(--success)"></span><h2>Latest pipeline</h2><span class="sub">a3f9c1d · pushed 12 min ago</span></div>
+        <div class="steps">
+          <div class="step"><h3>1 · Clone and detect</h3><p>Laravel detected: artisan, public/index.php, PHP ^8.3.</p><pre>$ git clone --branch main
+$ composer install --no-dev</pre></div>
+          <div class="step"><h3>2 · Build image</h3><p>php-8.3-apache, pdo_mysql, opcache; storage/ persisted.</p><pre>$ docker build -t acme:a3f9c1d
+$ healthcheck GET / → 200</pre></div>
+          <div class="step"><h3>3 · Flip route</h3><p>Proxy moved app.domain to the new container; old kept for rollback.</p><pre>acme.phpship.example → live
+rollback: acme:a3f8e02 kept</pre></div>
+        </div>
+      </section>
+
+      <section class="card" aria-label="Deployments">
+        <div class="card-h"><h2>Deployments</h2><span class="sub">main is production</span></div>
+        <div class="tablewrap"><table class="deploys">
+          <tr><th>Status</th><th>SHA</th><th>Branch</th><th>Time</th><th></th></tr>
+          <tr><td><span class="badge"><span class="dot" style="background:var(--success)"></span>ready</span></td><td><code>a3f9c1d</code></td><td>main</td><td>12 min ago</td><td><div class="rowactions"><button class="linkbtn">Logs</button></div></td></tr>
+          <tr><td><span class="badge"><span class="dot pulse" style="background:var(--accent)"></span>building</span></td><td><code>b81e4a0</code></td><td>billing-page</td><td>3 min ago</td><td><div class="rowactions"><button class="linkbtn">Logs</button></div></td></tr>
+          <tr><td><span class="badge"><span class="dot" style="background:var(--danger)"></span>failed</span></td><td><code>9c2d77f</code></td><td>main</td><td>2 h ago</td><td><div class="rowactions"><button class="linkbtn">Logs</button><button class="linkbtn danger">Roll back</button></div></td></tr>
+          <tr><td><span class="badge"><span class="dot" style="background:var(--success)"></span>ready</span></td><td><code>a3f8e02</code></td><td>main</td><td>yesterday</td><td><div class="rowactions"><button class="linkbtn">Logs</button><button class="linkbtn">Promote</button></div></td></tr>
+          <tr><td><span class="badge"><span class="dot" style="background:var(--muted)"></span>superseded</span></td><td><code>77aa1c9</code></td><td>main</td><td>yesterday</td><td><div class="rowactions"><button class="linkbtn">Logs</button></div></td></tr>
+          <tr><td><span class="badge"><span class="dot" style="background:var(--muted)"></span>stopped</span></td><td><code>51f0d3e</code></td><td>preview-nav</td><td>2 d ago</td><td><div class="rowactions"><button class="linkbtn">Logs</button></div></td></tr>
+        </table></div>
+      </section>
+
+      <section class="card" aria-label="Custom domains" style="padding:20px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+        <div style="flex:1;min-width:200px"><h3 style="font-size:14px;margin:0 0 4px;font-weight:500">Custom domains</h3><p style="font-size:13px;color:var(--muted);margin:0">No custom domains yet. Point a CNAME at the server and HTTPS is issued on first visit.</p></div>
+        <button class="btn btn-secondary">Add domain</button>
+      </section>
+
+      <div class="grid3">
+        <section class="card mini" aria-label="Database"><h3>Database</h3><p>MySQL on the private network, not published.</p><div class="kv"><span>Database</span><code>acme</code></div><div class="kv"><span>User</span><code>acme_app</code></div><div class="kv"><span>Host</span><code>mysql:3306</code></div></section>
+        <section class="card mini" aria-label="Cron"><h3>Cron</h3><p>Next run from the production image.</p><div class="kv"><span>schedule:run</span><code>* * * * *</code></div><div class="kv"><span>Last exit</span><code>0 · 41s</code></div><div class="kv"><span>Worker</span><code>queue:work · up</code></div></section>
+        <section class="card mini" aria-label="Backups"><h3>Backups</h3><p>Nightly to your R2 bucket, encrypted.</p><div class="kv"><span>Last night</span><code>84 MB · ok</code></div><div class="kv"><span>Retention</span><code>7 daily · 4 weekly</code></div><div class="kv"><span>Restore</span><button class="linkbtn">into scratch DB</button></div></section>
+      </div>
+    </div>
+    <footer>Mock of the phase-4 dashboard · tokens from DESIGN.md · sample data only</footer>
+  </div>
+</div>
+</body>
+</html>

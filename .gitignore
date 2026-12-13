@@ -1,0 +1,22 @@
+# Binaries and build output
+phpship
+*.log
+*.test
+
+# Local state (databases, generated secrets, logs)
+/data/
+deploy/.env
+*.db
+*.db-journal
+
+# Frontend
+web/node_modules/
+web/.next/
+web/out/
+
+# OS and editors
+.DS_Store
+*.swp
+*~
+.idea/
+.vscode/
