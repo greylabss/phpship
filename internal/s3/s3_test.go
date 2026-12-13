@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -155,6 +156,75 @@ func TestRoundtrip(t *testing.T) {
 	}
 	if err := c.Get(ctx, "proj/mysql/20260102T030405Z.bin", &got); err == nil {
 		t.Fatal("deleted key reads ok")
+	}
+}
+
+// TestSigV4Golden pins our signer to AWS's own SDK: wantAuth is the
+// Authorization header aws-sdk-go-v2's v4 signer produces for this exact
+// request (PUT, path-style URL, payload "hello", fixed clock
+// 2026-01-02T03:04:05Z, ak/sk, us-east-1, same signed header set).
+func TestSigV4Golden(t *testing.T) {
+	const wantAuth = "AWS4-HMAC-SHA256 Credential=ak/20260102/us-east-1/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=d22c4ada98f42b6fe4eca70a0795526ed017cf2f231a654cc4dae991bb7b0c59"
+	var gotAuth string
+	srv := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotAuth = r.Header.Get("Authorization")
+	}))
+	l, err := net.Listen("tcp", "127.0.0.1:19001")
+	if err != nil {
+		t.Skipf("golden port busy: %v", err)
+	}
+	srv.Listener = l
+	srv.Start()
+	t.Cleanup(srv.Close)
+	c := &Client{
+		Endpoint: "http://127.0.0.1:19001", Bucket: "bkt", Region: "us-east-1",
+		AccessKey: "ak", SecretKey: "sk", HTTP: srv.Client(),
+		Now: func() time.Time { return time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC) },
+	}
+	if err := c.PutBytes(context.Background(), "phpship/p/acme/mysql/20260102T030405Z-1.bin", []byte("hello")); err != nil {
+		t.Fatal(err)
+	}
+	if gotAuth != wantAuth {
+		t.Fatalf("got  %s\nwant %s", gotAuth, wantAuth)
+	}
+}
+
+// TestSigV4GoldenList does the same for a List continuation: the query
+// carries an continuation token with spaces and symbols, exercising
+// canonical query encoding against the SDK's signature.
+func TestSigV4GoldenList(t *testing.T) {
+	const wantAuth = "AWS4-HMAC-SHA256 Credential=ak/20260102/us-east-1/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=033f3fe00a5b98f1c12f48d62a791d8bdf2db48b33599700ca8c9951d9d3d721"
+	var gotAuth string
+	calls := 0
+	srv := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls++
+		if r.URL.Query().Get("continuation-token") != "" {
+			gotAuth = r.Header.Get("Authorization")
+		}
+		w.Header().Set("Content-Type", "application/xml")
+		if calls == 1 {
+			_, _ = w.Write([]byte(`<?xml version="1.0" encoding="UTF-8"?><ListBucketResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/"><IsTruncated>true</IsTruncated><NextContinuationToken>tok en+1/2==</NextContinuationToken></ListBucketResult>`))
+			return
+		}
+		_, _ = w.Write([]byte(`<?xml version="1.0" encoding="UTF-8"?><ListBucketResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/"><IsTruncated>false</IsTruncated></ListBucketResult>`))
+	}))
+	l, err := net.Listen("tcp", "127.0.0.1:19001")
+	if err != nil {
+		t.Skipf("golden port busy: %v", err)
+	}
+	srv.Listener = l
+	srv.Start()
+	t.Cleanup(srv.Close)
+	c := &Client{
+		Endpoint: "http://127.0.0.1:19001", Bucket: "bkt", Region: "us-east-1",
+		AccessKey: "ak", SecretKey: "sk", HTTP: srv.Client(),
+		Now: func() time.Time { return time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC) },
+	}
+	if _, err := c.List(context.Background(), "phpship/p/"); err != nil {
+		t.Fatal(err)
+	}
+	if gotAuth != wantAuth {
+		t.Fatalf("got  %s\nwant %s", gotAuth, wantAuth)
 	}
 }
 
