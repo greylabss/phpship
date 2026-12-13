@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"net/http"
 	"strconv"
 
@@ -111,7 +112,8 @@ func (s *Server) handleBackupStateRun(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusServiceUnavailable, "backups are not enabled on this server")
 		return
 	}
-	go func() { _ = s.backups.RunState(r.Context()) }()
+	// Detached context: the request is long gone while the backup runs.
+	go func() { _ = s.backups.RunState(context.Background()) }()
 	writeJSON(w, http.StatusAccepted, map[string]string{"status": "running"})
 }
 
@@ -163,7 +165,8 @@ func (s *Server) handleBackupRun(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusServiceUnavailable, "backup storage is not configured")
 		return
 	}
-	go func() { _ = s.backups.RunProject(r.Context(), p.ID) }()
+	// Detached context: the request is long gone while the backup runs.
+	go func() { _ = s.backups.RunProject(context.Background(), p.ID) }()
 	writeJSON(w, http.StatusAccepted, map[string]string{"status": "running"})
 }
 

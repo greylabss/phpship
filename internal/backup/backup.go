@@ -709,7 +709,9 @@ func (r *Runner) restoreVolume(ctx context.Context, projectID int64, raw string,
 
 // RestoreStateFile downloads one state backup into destPath (a full
 // database file). The server must be stopped; the caller swaps the file
-// into place.
+// into place. An empty checksum skips the checksum check (the disaster
+// path, where the recorded checksum is gone with the database); the
+// sealed blob still fails to decrypt if tampered with.
 func RestoreStateFile(ctx context.Context, cfg Config, objectKey, checksum, destPath string, box *secret.Box) error {
 	dir := filepath.Dir(destPath)
 	enc := filepath.Join(dir, "state-restore.enc")
@@ -727,9 +729,11 @@ func RestoreStateFile(ctx context.Context, cfg Config, objectKey, checksum, dest
 	if err != nil {
 		return err
 	}
-	sum := sha256.Sum256(sealed)
-	if hex.EncodeToString(sum[:]) != checksum {
-		return fmt.Errorf("checksum mismatch: stored object differs from the recorded backup")
+	if checksum != "" {
+		sum := sha256.Sum256(sealed)
+		if hex.EncodeToString(sum[:]) != checksum {
+			return fmt.Errorf("checksum mismatch: stored object differs from the recorded backup")
+		}
 	}
 	plain, err := box.Open(sealed)
 	if err != nil {

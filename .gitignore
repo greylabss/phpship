@@ -1,5 +1,5 @@
-# Binaries and build output
-phpship
+# Binaries and build output (root-anchored: must not match cmd/phpship/)
+/phpship
 *.log
 *.test
 

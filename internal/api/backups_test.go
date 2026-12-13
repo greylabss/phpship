@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -231,6 +232,39 @@ func TestBackupRunListRestore(t *testing.T) {
 		"Cookie", oCookie, "X-CSRF-Token", ov["csrf"].(string))
 	if rec.Code != http.StatusForbidden {
 		t.Fatalf("outsider restore: %d, want 403", rec.Code)
+	}
+}
+
+// TestBackupRunSurvivesRequestCancel reproduces what a real server does:
+// the trigger request's context dies the moment the handler returns, but
+// the backup must still complete.
+func TestBackupRunSurvivesRequestCancel(t *testing.T) {
+	_, mux, _, fs3 := backupTestServer(t)
+	cookie, csrf := adminSession(t, mux)
+	pid := createProject(t, mux, cookie, csrf, gitFixture(t))
+	srv := httptest.NewServer(fs3)
+	defer srv.Close()
+	setBackupConfig(t, mux, cookie, csrf, srv.URL)
+	rec := do(t, mux, "POST", fmt.Sprintf("/api/projects/%d/services", pid),
+		`{"engine":"mysql"}`, "Cookie", cookie, "X-CSRF-Token", csrf)
+	if rec.Code != http.StatusCreated && rec.Code != http.StatusOK {
+		t.Fatalf("provision: %d", rec.Code)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel() // the server cancels this once the 202 goes out
+	req := httptest.NewRequest("POST", fmt.Sprintf("/api/projects/%d/backups/run", pid),
+		strings.NewReader(""))
+	req = req.WithContext(ctx)
+	req.Header.Set("Cookie", cookie)
+	req.Header.Set("X-CSRF-Token", csrf)
+	rec = httptest.NewRecorder()
+	mux.ServeHTTP(rec, req)
+	if rec.Code != http.StatusAccepted {
+		t.Fatalf("run: %d", rec.Code)
+	}
+	row := waitBackup(t, mux, cookie, pid)
+	if row["status"] != store.BackupSuccess {
+		t.Fatalf("row: %v", row)
 	}
 }
 
